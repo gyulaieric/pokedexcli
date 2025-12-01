@@ -2,11 +2,10 @@ package main
 
 import (
 	"bufio"
-	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
+
+	"github.com/gyulaieric/pokedexcli/internal/utils"
 )
 
 type cliCommand struct {
@@ -103,7 +102,13 @@ func commandMap(cfg *config) error {
 	} else {
 		url = cfg.Next
 	}
-	return getMapData(cfg, url)
+	mapData, err := utils.GetMapData(url)
+	if err != nil {
+		return err
+	}
+	cfg.Next = mapData.Next
+	cfg.Previous = mapData.Previous
+	return nil
 }
 
 func commandMapb(cfg *config) error {
@@ -111,43 +116,11 @@ func commandMapb(cfg *config) error {
 		fmt.Println("you're on the first page")
 		return nil
 	}
-	return getMapData(cfg, cfg.Previous)
-}
-
-func getMapData(cfg *config, url string) error {
-	var mapData struct {
-		Count    int                 `json:"count"`
-		Next     string              `json:"next"`
-		Previous string              `json:"previous"`
-		Results  []map[string]string `json:"results"`
-	}
-	res, err := http.Get(url)
+	mapData, err := utils.GetMapData(cfg.Previous)
 	if err != nil {
 		return err
 	}
-	body, err := io.ReadAll(res.Body)
-	res.Body.Close()
-	if res.StatusCode > 299 {
-		return fmt.Errorf("response failed with status code: %d and\nbody: %s", res.StatusCode, body)
-	}
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(body, &mapData)
-	if err != nil {
-		return err
-	}
-
 	cfg.Next = mapData.Next
 	cfg.Previous = mapData.Previous
-
-	for _, location := range mapData.Results {
-		if name, ok := location["name"]; ok {
-			fmt.Println(name)
-		} else {
-			fmt.Println("Unnamed location")
-		}
-	}
 	return nil
 }
