@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/gyulaieric/pokedexcli/internal/utils"
+	"github.com/gyulaieric/pokedexcli/internal/pokeapi"
 )
 
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*config) error
+	callback    func(*config, *pokeapi.Client) error
 }
 
 type config struct {
@@ -37,16 +37,20 @@ func main() {
 		"help": {
 			name:        "help",
 			description: "Displays a help message",
-			callback: func(*config) error {
+			callback: func(*config, *pokeapi.Client) error {
 				return commandHelp(commands)
 			},
 		},
 		"exit": {
 			name:        "exit",
 			description: "Exit the Pokedex",
-			callback:    commandExit,
+			callback: func(*config, *pokeapi.Client) error {
+				return commandExit()
+			},
 		},
 	}
+
+	client := pokeapi.NewClient()
 
 	cfg := config{}
 
@@ -64,7 +68,7 @@ func main() {
 		if !ok {
 			fmt.Println("Unknown command")
 		} else {
-			err := cmd.callback(&cfg)
+			err := cmd.callback(&cfg, client)
 			if err != nil {
 				fmt.Println(err)
 			}
@@ -77,7 +81,7 @@ func main() {
 
 }
 
-func commandExit(cfg *config) error {
+func commandExit() error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
@@ -95,32 +99,42 @@ Usage:
 	return nil
 }
 
-func commandMap(cfg *config) error {
+func commandMap(cfg *config, client *pokeapi.Client) error {
 	url := ""
 	if len(cfg.Next) == 0 {
 		url = "https://pokeapi.co/api/v2/location-area/"
 	} else {
 		url = cfg.Next
 	}
-	mapData, err := utils.GetMapData(url)
+	mapData, err := client.GetMapData(url)
 	if err != nil {
 		return err
 	}
+	printMap(mapData)
 	cfg.Next = mapData.Next
 	cfg.Previous = mapData.Previous
 	return nil
 }
 
-func commandMapb(cfg *config) error {
+func commandMapb(cfg *config, client *pokeapi.Client) error {
 	if len(cfg.Previous) == 0 {
 		fmt.Println("you're on the first page")
 		return nil
 	}
-	mapData, err := utils.GetMapData(cfg.Previous)
+	mapData, err := client.GetMapData(cfg.Previous)
 	if err != nil {
 		return err
 	}
+	printMap(mapData)
 	cfg.Next = mapData.Next
 	cfg.Previous = mapData.Previous
 	return nil
+}
+
+func printMap(data pokeapi.MapData) {
+	for _, location := range data.Results {
+		if name, ok := location["name"]; ok {
+			fmt.Println(name)
+		}
+	}
 }
