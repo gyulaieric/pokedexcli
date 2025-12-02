@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/gyulaieric/pokedexcli/internal/pokeapi"
 )
@@ -50,7 +51,7 @@ func main() {
 		},
 	}
 
-	client := pokeapi.NewClient()
+	client := pokeapi.NewClient(5 * time.Second)
 
 	cfg := config{}
 

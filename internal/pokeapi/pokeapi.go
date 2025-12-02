@@ -14,9 +14,9 @@ type Client struct {
 	cache *pokecache.Cache
 }
 
-func NewClient() *Client {
+func NewClient(cacheInterval time.Duration) *Client {
 	return &Client{
-		cache: pokecache.NewCache(5 * time.Second),
+		cache: pokecache.NewCache(cacheInterval),
 	}
 }
 
