@@ -12,7 +12,7 @@ import (
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*config, *pokeapi.Client) error
+	callback    func(*config, *pokeapi.Client, string) error
 }
 
 type config struct {
@@ -35,17 +35,22 @@ func main() {
 			description: "Displays the names of the previous 20 location areas in the Pokemon world",
 			callback:    commandMapb,
 		},
+		"explore": {
+			name:        "explore",
+			description: "Displays a list of all Pokemon located in the given area",
+			callback:    commandExplore,
+		},
 		"help": {
 			name:        "help",
 			description: "Displays a help message",
-			callback: func(*config, *pokeapi.Client) error {
+			callback: func(*config, *pokeapi.Client, string) error {
 				return commandHelp(commands)
 			},
 		},
 		"exit": {
 			name:        "exit",
 			description: "Exit the Pokedex",
-			callback: func(*config, *pokeapi.Client) error {
+			callback: func(*config, *pokeapi.Client, string) error {
 				return commandExit()
 			},
 		},
@@ -66,10 +71,14 @@ func main() {
 		cleanedInput := cleanInput(input)
 		inputCmd := cleanedInput[0]
 		cmd, ok := commands[inputCmd]
+		arg := ""
+		if len(cleanedInput) > 1 {
+			arg = cleanedInput[1]
+		}
 		if !ok {
 			fmt.Println("Unknown command")
 		} else {
-			err := cmd.callback(&cfg, client)
+			err := cmd.callback(&cfg, client, arg)
 			if err != nil {
 				fmt.Println(err)
 			}
@@ -100,7 +109,7 @@ Usage:
 	return nil
 }
 
-func commandMap(cfg *config, client *pokeapi.Client) error {
+func commandMap(cfg *config, client *pokeapi.Client, _ string) error {
 	url := ""
 	if len(cfg.Next) == 0 {
 		url = "https://pokeapi.co/api/v2/location-area/"
@@ -117,7 +126,7 @@ func commandMap(cfg *config, client *pokeapi.Client) error {
 	return nil
 }
 
-func commandMapb(cfg *config, client *pokeapi.Client) error {
+func commandMapb(cfg *config, client *pokeapi.Client, _ string) error {
 	if len(cfg.Previous) == 0 {
 		fmt.Println("you're on the first page")
 		return nil
@@ -138,4 +147,18 @@ func printMap(data pokeapi.MapData) {
 			fmt.Println(name)
 		}
 	}
+}
+
+func commandExplore(cfg *config, client *pokeapi.Client, area string) error {
+	url := "https://pokeapi.co/api/v2/location-area/" + area
+	locationData, err := client.GetLocationData(url)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Exploring %s...\n", area)
+	fmt.Println("Found Pokemon:")
+	for _, encounter := range locationData.PokemonEncounters {
+		fmt.Printf("- %s\n", encounter.Pokemon.Name)
+	}
+	return nil
 }
