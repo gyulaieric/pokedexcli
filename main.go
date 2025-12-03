@@ -50,8 +50,13 @@ func main() {
 		},
 		"inspect": {
 			name:        "inspect",
-			description: "shows details about a Pokemon, if it's been caught",
+			description: "Shows details about a Pokemon, if it's been caught",
 			callback:    commandInspect,
+		},
+		"pokedex": {
+			name:        "pokedex",
+			description: "Shows all the Pokemon you've caught so far",
+			callback:    commandPokedex,
 		},
 		"help": {
 			name:        "help",
@@ -211,6 +216,17 @@ func commandInspect(_ *config, _ *pokeapi.Client, pokemon string) error {
 	fmt.Println("Types:")
 	for _, t := range pokemonData.Types {
 		fmt.Printf("  - %s\n", t.Type.Name)
+	}
+	return nil
+}
+
+func commandPokedex(_ *config, _ *pokeapi.Client, _ string) error {
+	if len(caughtPokemon) == 0 {
+		return fmt.Errorf("you haven't caught any pokemon yet")
+	}
+	fmt.Println("Your Pokedex:")
+	for _, pokemon := range caughtPokemon {
+		fmt.Printf("  - %s\n", pokemon.Name)
 	}
 	return nil
 }
