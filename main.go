@@ -48,6 +48,11 @@ func main() {
 			description: "Attempts to catch a Pokemon",
 			callback:    commandCatch,
 		},
+		"inspect": {
+			name:        "inspect",
+			description: "shows details about a Pokemon, if it's been caught",
+			callback:    commandInspect,
+		},
 		"help": {
 			name:        "help",
 			description: "Displays a help message",
@@ -189,6 +194,23 @@ func commandCatch(_ *config, client *pokeapi.Client, pokemon string) error {
 		caughtPokemon[pokemon] = pokemonData
 	} else {
 		fmt.Printf("%s escaped\n", pokemon)
+	}
+	return nil
+}
+
+func commandInspect(_ *config, _ *pokeapi.Client, pokemon string) error {
+	pokemonData, ok := caughtPokemon[pokemon]
+	if !ok {
+		return fmt.Errorf("you haven't found %s yet", pokemon)
+	}
+	fmt.Printf("Name: %s\nHeight: %d\nWeight: %d\n", pokemonData.Name, pokemonData.Height, pokemonData.Weight)
+	fmt.Println("Stats:")
+	for _, stat := range pokemonData.Stats {
+		fmt.Printf("  -%s: %d\n", stat.Stat.Name, stat.BaseStat)
+	}
+	fmt.Println("Types:")
+	for _, t := range pokemonData.Types {
+		fmt.Printf("  - %s\n", t.Type.Name)
 	}
 	return nil
 }
