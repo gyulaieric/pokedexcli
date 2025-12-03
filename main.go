@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"math/rand"
 	"os"
 	"time"
 
@@ -19,6 +20,8 @@ type config struct {
 	Next     string
 	Previous string
 }
+
+var caughtPokemon map[string]pokeapi.PokemonData
 
 func main() {
 	scanner := bufio.NewScanner(os.Stdin)
@@ -40,6 +43,11 @@ func main() {
 			description: "Displays a list of all Pokemon located in the given area",
 			callback:    commandExplore,
 		},
+		"catch": {
+			name:        "catch",
+			description: "Attempts to catch a Pokemon",
+			callback:    commandCatch,
+		},
 		"help": {
 			name:        "help",
 			description: "Displays a help message",
@@ -55,6 +63,7 @@ func main() {
 			},
 		},
 	}
+	caughtPokemon = map[string]pokeapi.PokemonData{}
 
 	client := pokeapi.NewClient(5 * time.Second)
 
@@ -149,7 +158,7 @@ func printMap(data pokeapi.MapData) {
 	}
 }
 
-func commandExplore(cfg *config, client *pokeapi.Client, area string) error {
+func commandExplore(_ *config, client *pokeapi.Client, area string) error {
 	url := "https://pokeapi.co/api/v2/location-area/" + area
 	locationData, err := client.GetLocationData(url)
 	if err != nil {
@@ -159,6 +168,27 @@ func commandExplore(cfg *config, client *pokeapi.Client, area string) error {
 	fmt.Println("Found Pokemon:")
 	for _, encounter := range locationData.PokemonEncounters {
 		fmt.Printf("- %s\n", encounter.Pokemon.Name)
+	}
+	return nil
+}
+
+func commandCatch(_ *config, client *pokeapi.Client, pokemon string) error {
+	if _, ok := caughtPokemon[pokemon]; ok {
+		return fmt.Errorf("you already have %s in your pokedex", pokemon)
+	}
+	fmt.Printf("Throwing a Pokeball at %s...\n", pokemon)
+	url := "https://pokeapi.co/api/v2/pokemon/" + pokemon
+	pokemonData, err := client.GetPokemonData(url)
+	if err != nil {
+		return err
+	}
+	chance := 200 * 100 / (pokemonData.BaseExperience + 200)
+	roll := rand.Intn(100) + 1
+	if roll <= chance {
+		fmt.Printf("%s caught\n", pokemon)
+		caughtPokemon[pokemon] = pokemonData
+	} else {
+		fmt.Printf("%s escaped\n", pokemon)
 	}
 	return nil
 }
